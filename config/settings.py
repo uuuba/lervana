@@ -12,7 +12,7 @@ except ImportError:  # локального файлу немає — берем
 
 SECRET_KEY = 'dev-only-change-me-in-production'
 DEBUG = True
-ALLOWED_HOSTS = []
+ALLOWED_HOSTS = os.environ.get('ALLOWED_HOSTS', '*').split(',')  # навчальний запуск у Docker
 
 INSTALLED_APPS = [
     'django.contrib.admin',
@@ -58,7 +58,7 @@ DATABASES = {
         'NAME': os.environ.get('DB_NAME', _DB_NAME),
         'USER': os.environ.get('DB_USER', _DB_USER),
         'PASSWORD': os.environ.get('DB_PASSWORD', _DB_PASSWORD),
-        'HOST': os.environ.get('DB_HOST', '127.0.0.1'),
+        'HOST': os.environ.get('DB_HOST', 'db'),
         'PORT': os.environ.get('DB_PORT', '3306'),
         'CONN_MAX_AGE': 60,                       # тримає пул з'єднань між запитами
         'OPTIONS': {
@@ -87,3 +87,4 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 LOGIN_URL = 'core:login'
 LOGIN_REDIRECT_URL = 'core:dashboard'
 LOGOUT_REDIRECT_URL = 'core:login'
+

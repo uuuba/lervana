@@ -1,3 +1,27 @@
+## Запуск у Docker Compose
+
+Для лабораторної роботи репозиторій доповнено `Dockerfile` та `compose.yml`. Конфігурація використовує `mysql:8.4`, окремий named volume для даних, healthcheck БД і змінні середовища для підключення Django. Скопіюйте `.env.example` у `.env` і за потреби замініть локальні паролі. Файл `.env` ігнорується Git.
+
+У PowerShell або терміналі VS Code виконайте команди з папки `lervana`:
+
+```powershell
+docker compose up -d --build
+docker compose ps
+docker compose exec web python manage.py migrate
+docker compose exec web python manage.py seed_demo
+```
+
+Відкрийте http://localhost:8000/ та увійдіть демо-користувачем `demo` / `demo12345`. Для адміністративної панелі виконайте `docker compose exec web python manage.py createsuperuser`, потім відкрийте http://localhost:8000/admin/.
+
+Перевірка збереження даних:
+
+```powershell
+docker compose down
+docker compose up -d
+docker compose exec web python manage.py shell -c 'from django.contrib.auth.models import User; print(User.objects.count())'
+```
+
+`docker compose down` залишає named volume `db-data`. `docker compose down -v` видаляє його разом із базою.
 # Learnova — Django-проєкт
 
 Інтелектуальна система персоналізованих освітніх рекомендацій на основі інтересів, компетенцій та навчальних потреб користувача.
@@ -172,3 +196,5 @@ API:
 - Усі числа реальні: години навчання, серія днів і діаграма тижня рахуються з виконаних модулів.
 - «Асистент» тепер справжній ендпоінт: відповіді збираються з таблиць, історія діалогу зберігається в БД.
 - Шрифт Manrope підтягується з Google Fonts, тому потрібен інтернет (без нього працює запасний шрифт).
+
+
