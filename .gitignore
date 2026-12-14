@@ -9,3 +9,4 @@ config/local_settings.py
 
 # local Docker Compose credentials
 .env
+media/

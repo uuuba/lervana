@@ -1,29 +1,21 @@
 services:
   db:
     image: mysql:8.4
-    environment:
-      MYSQL_DATABASE: ${MYSQL_DATABASE:-learnova}
-      MYSQL_USER: ${MYSQL_USER:-learnova}
-      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-change-me-local}
-      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-change-me-root-local}
+    env_file:
+      - .env
     volumes:
       - db-data:/var/lib/mysql
     healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-p${MYSQL_ROOT_PASSWORD:-change-me-root-local}"]
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -p$$MYSQL_ROOT_PASSWORD"]
       interval: 5s
       timeout: 3s
-      retries: 15
+      retries: 10
 
   web:
     build: .
-    command: python manage.py runserver 0.0.0.0:8000
-    environment:
-      DB_HOST: ${DB_HOST:-db}
-      DB_NAME: ${DB_NAME:-learnova}
-      DB_USER: ${DB_USER:-learnova}
-      DB_PASSWORD: ${DB_PASSWORD:-change-me-local}
-      DB_PORT: ${DB_PORT:-3306}
-      ALLOWED_HOSTS: ${ALLOWED_HOSTS:-*}
+    env_file:
+      - .env
+    command: ["sh", "-c", "python manage.py migrate && python manage.py seed_demo && python manage.py runserver 0.0.0.0:8000"]
     ports:
       - "8000:8000"
     volumes:

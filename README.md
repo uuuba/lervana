@@ -1,27 +1,56 @@
 ## Запуск у Docker Compose
 
-Для лабораторної роботи репозиторій доповнено `Dockerfile` та `compose.yml`. Конфігурація використовує `mysql:8.4`, окремий named volume для даних, healthcheck БД і змінні середовища для підключення Django. Скопіюйте `.env.example` у `.env` і за потреби замініть локальні паролі. Файл `.env` ігнорується Git.
-
-У PowerShell або терміналі VS Code виконайте команди з папки `lervana`:
+Потрібен Docker Desktop із запущеним Engine. Скопіюйте шаблон локального середовища, потім зберіть і запустіть застосунок:
 
 ```powershell
-docker compose up -d --build
-docker compose ps
-docker compose exec web python manage.py migrate
-docker compose exec web python manage.py seed_demo
+Copy-Item .env.example .env
+docker compose up --build -d
 ```
 
-Відкрийте http://localhost:8000/ та увійдіть демо-користувачем `demo` / `demo12345`. Для адміністративної панелі виконайте `docker compose exec web python manage.py createsuperuser`, потім відкрийте http://localhost:8000/admin/.
+У `.env.example` містяться лише локальні навчальні значення. Для іншого середовища замініть `DJANGO_SECRET_KEY` та паролі. Справжній `.env` не потрапляє в Git або Docker image.
 
-Перевірка збереження даних:
+Django автоматично виконує міграції та ідемпотентну команду `seed_demo` під час старту web-сервісу. Відкрийте http://localhost:8000/ і ввійдіть як **demo / demo12345**. Адмінка: http://localhost:8000/admin/; суперкористувача можна створити командою `docker compose exec web python manage.py createsuperuser`.
+
+| Сервіс | Образ / збірка | Порт | Дані |
+|---|---|---|---|
+| `web` | Збирається з `Dockerfile` на основі `python:3.13-slim` | `8000:8000` | Код проєкту змонтовано з теки; користувацькі дані — у MySQL |
+| `db` | `mysql:8.4` | `3306` у внутрішній мережі Compose | Named volume `db-data` |
+
+Корисні команди:
+
+```powershell
+docker compose ps
+docker compose logs -f web
+docker compose exec web sh
+docker compose build web
+docker run --rm lervana-web ls -a /app
+```
+
+Остання команда показує вміст зібраного образу без bind mount: там не має бути `.env`, `.git`, `venv` або `media`. Переконайтесь також, що `.env` є в `.gitignore`.
+
+Для перевірки збереження даних створіть або змініть запис у застосунку, потім виконайте:
 
 ```powershell
 docker compose down
 docker compose up -d
-docker compose exec web python manage.py shell -c 'from django.contrib.auth.models import User; print(User.objects.count())'
 ```
 
-`docker compose down` залишає named volume `db-data`. `docker compose down -v` видаляє його разом із базою.
+Звичайний `down` видаляє контейнери й мережу, але зберігає `db-data`. `docker compose down -v` додатково видаляє том із базою; після наступного запуску міграції та демо-дані створяться знову, а власні записи буде втрачено.
+
+Порівняно зі звичайним запуском Django, залежності тепер встановлюються в окремому шарі Docker до копіювання коду, а конфігурація та секрети надходять із `.env`. Compose створює окрему мережу, тож Django підключається до MySQL за адресою сервісу `db`; дані бази живуть у named volume.
+
+## Запуск із чистого клону
+
+```powershell
+git clone https://github.com/uuuba/lervana.git
+cd lervana
+Copy-Item .env.example .env
+docker compose up --build -d
+docker compose ps
+```
+
+Після запуску відкрийте http://localhost:8000/ і перевірте сторінку та демо-вхід.
+
 # Learnova — Django-проєкт
 
 Інтелектуальна система персоналізованих освітніх рекомендацій на основі інтересів, компетенцій та навчальних потреб користувача.
