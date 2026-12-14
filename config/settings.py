@@ -3,16 +3,9 @@ import os
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-# Секрети з'єднання з БД лежать у config/local_settings.py (у .gitignore)
-# або підставляються зі змінних середовища: DB_USER / DB_PASSWORD / DB_NAME / ...
-try:
-    from .local_settings import DB_NAME as _DB_NAME, DB_PASSWORD as _DB_PASSWORD, DB_USER as _DB_USER
-except ImportError:  # локального файлу немає — беремо значення за замовчуванням/env
-    _DB_NAME, _DB_PASSWORD, _DB_USER = 'learnova', '', 'learnova'
-
-SECRET_KEY = 'dev-only-change-me-in-production'
-DEBUG = True
-ALLOWED_HOSTS = os.environ.get('ALLOWED_HOSTS', '*').split(',')  # навчальний запуск у Docker
+SECRET_KEY = os.environ["DJANGO_SECRET_KEY"]
+DEBUG = os.environ.get("DJANGO_DEBUG", "0") == "1"
+ALLOWED_HOSTS = [host.strip() for host in os.environ["ALLOWED_HOSTS"].split(",") if host.strip()]
 
 INSTALLED_APPS = [
     'django.contrib.admin',
@@ -55,11 +48,11 @@ DATABASES = {
     # Learnova повністю на MySQL 8 (InnoDB, utf8mb4). Драйвер — PyMySQL (див. config/__init__.py).
     'default': {
         'ENGINE': 'django.db.backends.mysql',
-        'NAME': os.environ.get('DB_NAME', _DB_NAME),
-        'USER': os.environ.get('DB_USER', _DB_USER),
-        'PASSWORD': os.environ.get('DB_PASSWORD', _DB_PASSWORD),
-        'HOST': os.environ.get('DB_HOST', 'db'),
-        'PORT': os.environ.get('DB_PORT', '3306'),
+        'NAME': os.environ['DB_NAME'],
+        'USER': os.environ['DB_USER'],
+        'PASSWORD': os.environ['DB_PASSWORD'],
+        'HOST': os.environ['DB_HOST'],
+        'PORT': os.environ['DB_PORT'],
         'CONN_MAX_AGE': 60,                       # тримає пул з'єднань між запитами
         'OPTIONS': {
             'charset': 'utf8mb4',
